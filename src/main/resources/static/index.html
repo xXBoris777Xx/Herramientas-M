@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#08111d">
+  <title>Saldo — Finanzas personales</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <section id="authView" class="auth-layout">
+    <div class="auth-intro">
+      <a class="brand" href="/">
+        <span class="brand-mark">s.</span>
+        <span>saldo<span class="brand-dot">.</span></span>
+      </a>
+      <div class="intro-copy">
+        <p class="eyebrow">TUS FINANZAS, CON MÁS CLARIDAD</p>
+        <h1>Tu dinero.<br>En <em>perspectiva.</em></h1>
+        <p class="intro-description">Organiza tus cuentas, registra tus movimientos y anticipa tus próximos pagos desde un solo lugar.</p>
+        <div class="intro-tags"><span>Privado por diseño</span><span>Sin conectar tu banco</span></div>
+      </div>
+      <p class="intro-foot">Una forma más tranquila de llevar tus cuentas.</p>
+    </div>
+    <div class="auth-side">
+      <form id="authForm" class="auth-card">
+        <p class="eyebrow" id="authEyebrow">QUÉ BUENO VERTE</p>
+        <h2 id="authTitle">Inicia sesión</h2>
+        <p class="muted" id="authDescription">Ingresa a tu espacio financiero personal.</p>
+        <label id="emailLabel">Correo electrónico
+          <input id="emailInput" name="email" type="email" autocomplete="email" placeholder="tu@correo.com" required maxlength="254">
+        </label>
+        <label>Contraseña
+          <input id="passwordInput" name="password" type="password" autocomplete="current-password" placeholder="Mínimo 8 caracteres" required minlength="8" maxlength="72">
+        </label>
+        <button id="authSubmit" class="button button-primary button-wide" type="submit">Entrar a mi cuenta <span>→</span></button>
+        <p class="auth-switch"><span id="switchPrompt">¿Primera vez por aquí?</span> <button id="switchMode" type="button">Crear una cuenta</button></p>
+      </form>
+      <p class="auth-note">Tus datos financieros son privados y solo tú puedes acceder a ellos.</p>
+    </div>
+  </section>
+
+  <div id="appView" class="app-shell" hidden>
+    <aside class="sidebar">
+      <a class="brand" href="/"><span class="brand-mark">s.</span><span>saldo<span class="brand-dot">.</span></span></a>
+      <p class="side-label">ESPACIO PERSONAL</p>
+      <nav class="side-nav" aria-label="Navegación principal">
+        <a class="nav-link active" href="#overview"><span>◫</span> Resumen</a>
+        <a class="nav-link" href="#accounts"><span>▤</span> Mis cuentas</a>
+        <a class="nav-link" href="#calendar"><span>▦</span> Calendario</a>
+        <a class="nav-link" href="#activity"><span>↕</span> Movimientos</a>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="privacy-note"><span class="privacy-icon">✳</span><strong>Solo para ti</strong><p>Tus cuentas están protegidas y aisladas de otros usuarios.</p></div>
+        <button id="logoutButton" class="logout-button" type="button"><span>↪</span> Cerrar sesión</button>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div><p class="eyebrow">TU PANORAMA FINANCIERO</p><p id="welcomeText" class="welcome">Hola, vamos a organizar tus cuentas.</p></div>
+        <button id="topLogoutButton" class="avatar-button" type="button" aria-label="Cerrar sesión"><span id="userInitial">S</span></button>
+      </header>
+
+      <section id="overview" class="page-section">
+        <div class="section-heading">
+          <div><p class="eyebrow">RESUMEN DEL MES</p><h1>Tu dinero, <em>en orden.</em></h1></div>
+          <div class="month-picker"><button id="previousMonth" class="icon-button" type="button" aria-label="Mes anterior">←</button><span id="monthLabel"></span><button id="nextMonth" class="icon-button" type="button" aria-label="Mes siguiente">→</button></div>
+        </div>
+        <div class="summary-grid">
+          <article class="summary-card summary-accent"><div class="summary-label">CUENTAS REGISTRADAS <span>◫</span></div><strong id="accountCount">0</strong><p>Tu dinero, organizado por cuenta</p></article>
+          <article class="summary-card"><div class="summary-label">INGRESOS DEL MES <span class="income-mark">↗</span></div><strong id="incomeCount">0</strong><p>Movimientos registrados este mes</p></article>
+          <article class="summary-card"><div class="summary-label">PAGOS POR VENIR <span class="payment-mark">◷</span></div><strong id="pendingCount">0</strong><p>Compromisos en el calendario</p></article>
+        </div>
+      </section>
+
+      <section id="accounts" class="page-section">
+        <div class="section-heading compact-heading"><div><p class="eyebrow">TUS PRODUCTOS</p><h2>Cuentas</h2></div><button class="button button-outline" type="button" data-focus-form="accountForm">+ Nueva cuenta</button></div>
+        <div id="accountList" class="account-grid"></div>
+      </section>
+
+      <section id="calendar" class="page-section calendar-section">
+        <div class="section-heading compact-heading"><div><p class="eyebrow">PLANIFICA CON TIEMPO</p><h2>Calendario de pagos</h2></div><button class="button button-outline" type="button" data-focus-form="paymentForm">+ Agendar pago</button></div>
+        <div class="calendar-card">
+          <div class="calendar-weekdays"><span>LUN</span><span>MAR</span><span>MIÉ</span><span>JUE</span><span>VIE</span><span>SÁB</span><span>DOM</span></div>
+          <div id="calendarGrid" class="calendar-grid"></div>
+          <div class="calendar-legend"><span><i></i> Pago programado</span><span id="calendarPaymentCount">Sin pagos programados</span></div>
+        </div>
+        <div id="paymentList" class="payment-list"></div>
+      </section>
+
+      <section id="activity" class="page-section">
+        <div class="section-heading compact-heading"><div><p class="eyebrow">EL DÍA A DÍA</p><h2>Movimientos recientes</h2></div><button class="button button-outline" type="button" data-focus-form="transactionForm">+ Registrar movimiento</button></div>
+        <div id="transactionList" class="transaction-list"></div>
+      </section>
+
+      <section class="page-section forms-section">
+        <div class="section-heading compact-heading"><div><p class="eyebrow">MANTÉN TODO AL DÍA</p><h2>Acciones rápidas</h2></div></div>
+        <div class="forms-grid">
+          <form id="accountForm" class="form-card">
+            <p class="eyebrow">NUEVO PRODUCTO</p><h3>Agregar cuenta</h3>
+            <label>Nombre<input name="name" required maxlength="100" placeholder="Ej. Cuenta principal"></label>
+            <label>Tipo<select name="type" required><option value="BANK">Cuenta bancaria</option><option value="CASH">Efectivo</option><option value="SAVINGS">Ahorros</option><option value="CREDIT_CARD">Tarjeta de crédito</option><option value="LOAN">Préstamo</option></select></label>
+            <div class="form-row"><label>Moneda<input name="currency" value="USD" required pattern="[A-Z]{3}" maxlength="3"></label><label>Saldo inicial<input name="initialBalance" type="number" min="0" step="0.01" value="0" required></label></div>
+            <button class="button button-primary button-wide" type="submit">Guardar cuenta</button>
+          </form>
+          <form id="transactionForm" class="form-card">
+            <p class="eyebrow">INGRESOS Y GASTOS</p><h3>Registrar movimiento</h3>
+            <label>Cuenta<select name="accountId" class="account-options" required></select></label>
+            <div class="form-row"><label>Tipo<select name="type"><option value="EXPENSE">Gasto</option><option value="INCOME">Ingreso</option></select></label><label>Importe<input name="amount" type="number" min="0.01" step="0.01" required placeholder="0.00"></label></div>
+            <label>Categoría<input name="category" required maxlength="60" placeholder="Ej. Alimentación"></label>
+            <label>Descripción<input name="description" required maxlength="255" placeholder="¿En qué consistió?"></label>
+            <label>Fecha<input name="date" type="date" required></label>
+            <button class="button button-primary button-wide" type="submit">Guardar movimiento</button>
+          </form>
+          <form id="paymentForm" class="form-card">
+            <p class="eyebrow">ANTICÍPATE</p><h3>Agendar un pago</h3>
+            <label>Cuenta desde la que pagarás<select name="accountId" class="account-options" required></select></label>
+            <label>Nombre del pago<input name="name" required maxlength="120" placeholder="Ej. Internet"></label>
+            <label>Importe<input name="amount" type="number" min="0.01" step="0.01" required placeholder="0.00"></label>
+            <label>Fecha de vencimiento<input name="dueDate" type="date" required></label>
+            <button class="button button-primary button-wide" type="submit">Añadir al calendario</button>
+          </form>
+        </div>
+      </section>
+      <footer class="page-footer">Hecho para que tus finanzas se sientan más simples. <span>saldo.</span></footer>
+    </main>
+  </div>
+</body>
+</html>

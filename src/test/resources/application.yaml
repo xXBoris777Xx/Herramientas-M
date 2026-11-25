@@ -1,0 +1,13 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:herramientasm2;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+  jpa:
+    open-in-view: false
+
+app:
+  jwt:
+    secret-base64: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+    issuer: herramientas-m2-test
+    expiration-minutes: 15

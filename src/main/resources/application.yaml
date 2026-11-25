@@ -1,0 +1,19 @@
+spring:
+  application:
+    name: Herramientas-M2
+  datasource:
+    url: jdbc:postgresql://localhost:5432/herramientasm2
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+
+app:
+  jwt:
+    secret-base64: ${JWT_SECRET_BASE64}
+    issuer: herramientas-m2
+    expiration-minutes: 15
