@@ -2,6 +2,8 @@
 
 Backend en Kotlin y Spring Boot para una app de control de finanzas personales: cuentas, ingresos/gastos y calendario de pagos, con autenticación JWT y permisos RBAC.
 
+La descripción del sistema, requisitos, arquitectura y estrategias de consulta requeridas en el tema están documentadas en [`docs/arquitectura-y-consultas.md`](docs/arquitectura-y-consultas.md).
+
 ## Requisitos
 
 - Java 21
@@ -38,6 +40,10 @@ La API disponible incluye:
 - `POST /api/accounts` y `GET /api/accounts`: crea y consulta cuentas personales.
 - `POST /api/transactions`: registra un ingreso o gasto en una cuenta.
 - `GET /api/transactions?from=2026-11-01&to=2026-11-30`: consulta movimientos por fechas.
+- `GET /api/transactions/search`: filtros opcionales con Specification y paginación.
+- `GET /api/transactions/search-by-description?text=internet`: búsqueda derivada limitada a 20 resultados.
+- `GET /api/transactions/summary?from=2026-11-01&to=2026-11-30`: resumen JPQL por categoría y tipo.
+- `GET /api/transactions/category-spending?from=2026-11-01&to=2026-11-30`: informe SQL nativo de gastos por categoría.
 - `POST /api/payments`: agenda un pago único.
 - `GET /api/payments?from=2026-11-01&to=2026-11-30`: consulta pagos del calendario.
 - `POST /api/payments/{id}/pay`: registra el gasto y marca el pago como realizado, dentro de una transacción de base de datos.

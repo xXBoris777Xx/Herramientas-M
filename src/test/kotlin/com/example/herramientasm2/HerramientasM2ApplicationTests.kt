@@ -87,6 +87,52 @@ class HerramientasM2ApplicationTests {
                 )
         ).andExpect(status().isCreated)
 
+        val monthStart = LocalDate.now().withDayOfMonth(1).toString()
+        val monthEnd = LocalDate.now().withDayOfMonth(LocalDate.now().lengthOfMonth()).toString()
+        mockMvc.perform(
+            get("/api/transactions/search")
+                .header("Authorization", "Bearer $token")
+                .param("type", "EXPENSE")
+                .param("category", "comi")
+                .param("from", monthStart)
+                .param("to", monthEnd)
+                .param("minAmount", "30")
+                .param("maxAmount", "40")
+                .param("accountId", accountId)
+                .param("page", "0")
+                .param("size", "10")
+        )
+            .andExpect(status().isOk)
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("\"description\":\"Compra\"")))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("\"totalElements\":1")))
+
+        mockMvc.perform(
+            get("/api/transactions/search-by-description")
+                .header("Authorization", "Bearer $token")
+                .param("text", "MENSUAL")
+        )
+            .andExpect(status().isOk)
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("\"category\":\"Salario\"")))
+
+        mockMvc.perform(
+            get("/api/transactions/summary")
+                .header("Authorization", "Bearer $token")
+                .param("from", monthStart)
+                .param("to", monthEnd)
+        )
+            .andExpect(status().isOk)
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("\"totalAmount\":400.00")))
+
+        mockMvc.perform(
+            get("/api/transactions/category-spending")
+                .header("Authorization", "Bearer $token")
+                .param("from", monthStart)
+                .param("to", monthEnd)
+        )
+            .andExpect(status().isOk)
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("\"category\":\"Comida\"")))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("\"totalAmount\":35.00")))
+
         val paymentResponse = mockMvc.perform(
             post("/api/payments")
                 .header("Authorization", "Bearer $token")

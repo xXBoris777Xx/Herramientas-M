@@ -1,11 +1,14 @@
 package com.example.herramientasm2.finance
 
 import com.example.herramientasm2.user.UserRepository
+import org.springframework.data.domain.PageRequest
+import org.springframework.data.domain.Sort
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.server.ResponseStatusException
 import java.time.LocalDate
+import java.math.BigDecimal
 
 @Service
 class FinanceService(
@@ -15,8 +18,18 @@ class FinanceService(
     private val payments: ScheduledPaymentRepository
 ) {
     @Transactional(readOnly = true)
-    fun listAccounts(email: String): List<AccountResponse> =
-        accounts.findAllByOwnerEmailIgnoreCaseOrderById(email).map(::accountResponse)
+    fun listAccounts(email: String): List<AccountResponse> {
+        val ownedAccounts = accounts.findAllByOwnerEmailIgnoreCaseOrderById(email)
+        if (ownedAccounts.isEmpty()) return emptyList()
+
+        val totalsByAccount = transactions.summarizeBalanceChangesByAccount(
+            ownedAccounts.mapNotNull(FinancialAccount::id)
+        ).associateBy(AccountTransactionTotalsProjection::accountId)
+
+        return ownedAccounts.map { account ->
+            accountResponse(account, totalsByAccount[requireNotNull(account.id)])
+        }
+    }
 
     @Transactional
     fun createAccount(email: String, request: CreateAccountRequest): AccountResponse {
@@ -31,7 +44,7 @@ class FinanceService(
                 initialBalance = request.initialBalance
             )
         )
-        return accountResponse(account)
+        return accountResponse(account, null)
     }
 
     @Transactional
@@ -55,8 +68,85 @@ class FinanceService(
     fun listTransactions(email: String, from: LocalDate, to: LocalDate): List<TransactionResponse> {
         validateDateRange(from, to)
         return transactions
-            .findAllByAccountOwnerEmailIgnoreCaseAndDateBetweenOrderByDateDesc(email, from, to)
+            .findAllByAccount_Owner_EmailIgnoreCaseAndDateBetweenOrderByDateDescIdDesc(email, from, to)
             .map(::transactionResponse)
+    }
+
+    @Transactional(readOnly = true)
+    fun searchTransactions(
+        email: String,
+        type: TransactionType?,
+        category: String?,
+        from: LocalDate?,
+        to: LocalDate?,
+        minAmount: BigDecimal?,
+        maxAmount: BigDecimal?,
+        accountId: Long?,
+        page: Int,
+        size: Int
+    ): TransactionSearchResponse {
+        if (from != null && to != null) validateDateRange(from, to)
+        if (minAmount != null && minAmount < BigDecimal.ZERO) {
+            throw ResponseStatusException(HttpStatus.BAD_REQUEST, "El importe mínimo no puede ser negativo")
+        }
+        if (maxAmount != null && maxAmount < BigDecimal.ZERO) {
+            throw ResponseStatusException(HttpStatus.BAD_REQUEST, "El importe máximo no puede ser negativo")
+        }
+        if (minAmount != null && maxAmount != null && minAmount > maxAmount) {
+            throw ResponseStatusException(HttpStatus.BAD_REQUEST, "El importe mínimo supera al máximo")
+        }
+        if (page < 0 || size !in 1..100) {
+            throw ResponseStatusException(HttpStatus.BAD_REQUEST, "La página debe ser >= 0 y el tamaño estar entre 1 y 100")
+        }
+        val pageable = PageRequest.of(
+            page,
+            size,
+            Sort.by(Sort.Order.desc("date"), Sort.Order.desc("id"))
+        )
+        val result = transactions.findAll(
+            TransactionSpecifications.search(email, type, category, from, to, minAmount, maxAmount, accountId),
+            pageable
+        )
+        return TransactionSearchResponse(
+            content = result.content.map(::transactionResponse),
+            page = result.number,
+            size = result.size,
+            totalElements = result.totalElements,
+            totalPages = result.totalPages
+        )
+    }
+
+    @Transactional(readOnly = true)
+    fun searchTransactionsByDescription(email: String, description: String): List<TransactionResponse> {
+        if (description.isBlank()) {
+            throw ResponseStatusException(HttpStatus.BAD_REQUEST, "El texto de búsqueda no puede estar vacío")
+        }
+        return transactions
+            .findTop20ByAccount_Owner_EmailIgnoreCaseAndDescriptionContainingIgnoreCaseOrderByDateDescIdDesc(
+                email,
+                description.trim()
+            )
+            .map(::transactionResponse)
+    }
+
+    @Transactional(readOnly = true)
+    fun summarizeTransactionsByCategoryAndType(
+        email: String,
+        from: LocalDate,
+        to: LocalDate
+    ): List<TransactionSummaryProjection> {
+        validateDateRange(from, to)
+        return transactions.summarizeByCategoryAndType(email, from, to)
+    }
+
+    @Transactional(readOnly = true)
+    fun expenseTotalsByCategory(
+        email: String,
+        from: LocalDate,
+        to: LocalDate
+    ): List<CategorySpendingProjection> {
+        validateDateRange(from, to)
+        return transactions.findExpenseTotalsByCategoryNative(email, from, to)
     }
 
     @Transactional
@@ -119,10 +209,15 @@ class FinanceService(
         accounts.findByIdAndOwnerEmailIgnoreCase(accountId, email)
             ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "No se encontró la cuenta")
 
-    private fun accountResponse(account: FinancialAccount): AccountResponse {
+    private fun accountResponse(
+        account: FinancialAccount,
+        totals: AccountTransactionTotalsProjection?
+    ): AccountResponse {
         val id = requireNotNull(account.id)
         val isLiability = account.type == AccountType.CREDIT_CARD || account.type == AccountType.LOAN
-        val balanceChanges = transactions.sumBalanceChanges(id, liability = isLiability)
+        val income = totals?.incomeTotal ?: BigDecimal.ZERO
+        val expenses = totals?.expenseTotal ?: BigDecimal.ZERO
+        val balanceChanges = if (isLiability) expenses - income else income - expenses
         return AccountResponse(
             id = id,
             name = account.name,

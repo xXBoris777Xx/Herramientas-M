@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
+import java.math.BigDecimal
 import java.time.LocalDate
 
 @RestController
@@ -34,6 +35,54 @@ class FinanceController(private val finance: FinanceService) {
         @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) from: LocalDate,
         @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) to: LocalDate
     ): List<TransactionResponse> = finance.listTransactions(authentication.name, from, to)
+
+    @GetMapping("/transactions/search")
+    fun searchTransactions(
+        authentication: Authentication,
+        @RequestParam(required = false) type: TransactionType?,
+        @RequestParam(required = false) category: String?,
+        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) from: LocalDate?,
+        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) to: LocalDate?,
+        @RequestParam(required = false) minAmount: BigDecimal?,
+        @RequestParam(required = false) maxAmount: BigDecimal?,
+        @RequestParam(required = false) accountId: Long?,
+        @RequestParam(defaultValue = "0") page: Int,
+        @RequestParam(defaultValue = "20") size: Int
+    ): TransactionSearchResponse = finance.searchTransactions(
+        email = authentication.name,
+        type = type,
+        category = category,
+        from = from,
+        to = to,
+        minAmount = minAmount,
+        maxAmount = maxAmount,
+        accountId = accountId,
+        page = page,
+        size = size
+    )
+
+    @GetMapping("/transactions/search-by-description")
+    fun searchTransactionsByDescription(
+        authentication: Authentication,
+        @RequestParam text: String
+    ): List<TransactionResponse> =
+        finance.searchTransactionsByDescription(authentication.name, text)
+
+    @GetMapping("/transactions/summary")
+    fun transactionSummary(
+        authentication: Authentication,
+        @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) from: LocalDate,
+        @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) to: LocalDate
+    ): List<TransactionSummaryProjection> =
+        finance.summarizeTransactionsByCategoryAndType(authentication.name, from, to)
+
+    @GetMapping("/transactions/category-spending")
+    fun categorySpending(
+        authentication: Authentication,
+        @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) from: LocalDate,
+        @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) to: LocalDate
+    ): List<CategorySpendingProjection> =
+        finance.expenseTotalsByCategory(authentication.name, from, to)
 
     @PostMapping("/transactions")
     @ResponseStatus(HttpStatus.CREATED)
